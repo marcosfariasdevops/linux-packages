@@ -1,0 +1,7 @@
+{
+  "name": "Kanata GUI",
+  "description": "See your keyboard and its layers, change what a key does, and run kanata without writing its config by hand.",
+  "guide": "https://github.com/marcosfariasdevops/kanata-gui/blob/dev/docs/user-guide.md",
+  "color": "#bfd8f1",
+  "ink": "#1c1a17"
+}

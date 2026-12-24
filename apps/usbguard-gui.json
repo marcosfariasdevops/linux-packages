@@ -1,0 +1,7 @@
+{
+  "name": "USBGuard GUI",
+  "description": "See the USB devices plugged into your computer, allow or block each one, and edit the rules for the next one.",
+  "guide": "https://github.com/marcosfariasdevops/usbguard-gui#requirements",
+  "color": "#1d5443",
+  "ink": "#ffffff"
+}

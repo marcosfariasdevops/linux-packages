@@ -3,71 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Linux packages: Kanata GUI and USBGuard GUI</title>
-<meta name="description" content="Install Kanata GUI and USBGuard GUI with dnf, apt or pacman, and get their updates with the rest of your system.">
-<style>
-:root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 18%, transparent); --code: color-mix(in srgb, currentColor 7%, transparent); }
-body { font: 1rem/1.6 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
-h1 { font-size: 1.8rem; line-height: 1.25; margin: 0 0 .5rem; }
-h2 { font-size: 1.25rem; margin: 2.5rem 0 .5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
-pre { background: var(--code); padding: .9rem 1rem; border-radius: .5rem; overflow-x: auto; }
-code { font: .875rem/1.55 ui-monospace, monospace; }
-table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; padding: .5rem .75rem .5rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-.scroll { overflow-x: auto; }
-p code, li code { overflow-wrap: anywhere; }
-</style>
+<title>Linux packages by Marcos Farias</title>
+<meta name="description" content="Add the repository once, then install Marcos Farias's Linux apps with dnf, apt or pacman and get their updates with the rest of your system.">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header><a class="mark" href="https://marcosfarias.dev/en/">Marcos Farias</a><nav><a href="https://marcosfarias.dev/en/projects/">Projects</a><a href="$source">GitHub</a></nav></header>
 <main>
-<h1>Kanata GUI and USBGuard GUI for your package manager</h1>
-<p>Add this repository once. The apps then install and update with the rest of your system. Both are pre-releases for now.</p>
+<h1>Linux packages</h1>
+<p class="lead">Add the repository once. Then install any app below, and it updates with the rest of your system.</p>
 
-<div class="scroll"><table>
-<thead><tr><th>App</th><th>Version</th><th>Packages</th></tr></thead>
-<tbody>
-<tr><td><a href="https://github.com/marcosfariasdevops/kanata-gui">Kanata GUI</a></td><td>@KANATA_VERSION@</td><td>@KANATA_PACKAGES@</td></tr>
-<tr><td><a href="https://github.com/marcosfariasdevops/usbguard-gui">USBGuard GUI</a></td><td>@USBGUARD_VERSION@</td><td>@USBGUARD_PACKAGES@</td></tr>
-</tbody></table></div>
-<p>Names that end in <code>-kde</code> are for KDE Plasma, and those that end in <code>-gnome</code> are for GNOME. The commands below install <code>kanata-gui-kde</code>: put the package you want in its place. USBGuard GUI is built for x86_64 only, and Kanata GUI also for aarch64, except on Arch.</p>
+<section aria-labelledby="add">
+<div class="head"><h2 id="add">Add the repository</h2>$distro_tabs</div>
+$add
+</section>
 
-<h2 id="fedora">Fedora 45</h2>
-<pre><code>sudo curl -fsSo /etc/yum.repos.d/@REPO_NAME@.repo @BASE_URL@/@REPO_NAME@.repo
-sudo dnf install kanata-gui-kde</code></pre>
-<p>The first time, dnf shows the key's fingerprint and asks you to accept it. Compare it with the one below.</p>
+<section aria-labelledby="install">
+<div class="head"><h2 id="install">Install an app</h2>$app_tabs</div>
+$apps
+</section>
 
-<h2 id="debian">Debian 13</h2>
-<pre><code>sudo install -d /etc/apt/keyrings
-sudo curl -fsSo /etc/apt/keyrings/@REPO_NAME@.asc @BASE_URL@/key.asc
-sudo curl -fsSo /etc/apt/sources.list.d/@REPO_NAME@.sources @BASE_URL@/@REPO_NAME@-trixie.sources
-sudo apt update
-sudo apt install kanata-gui-kde</code></pre>
-
-<h2 id="ubuntu">Ubuntu 26.04</h2>
-<pre><code>sudo install -d /etc/apt/keyrings
-sudo curl -fsSo /etc/apt/keyrings/@REPO_NAME@.asc @BASE_URL@/key.asc
-sudo curl -fsSo /etc/apt/sources.list.d/@REPO_NAME@.sources @BASE_URL@/@REPO_NAME@-resolute.sources
-sudo apt update
-sudo apt install kanata-gui-kde</code></pre>
-
-<h2 id="arch">Arch Linux</h2>
-<pre><code>curl -fsSo /tmp/@REPO_NAME@.asc @BASE_URL@/key.asc
-sudo pacman-key --add /tmp/@REPO_NAME@.asc
-sudo pacman-key --lsign-key @KEY_ID@
-printf '\n[@REPO_NAME@]\nSigLevel = Required\nServer = @BASE_URL@/arch/$arch\n' | sudo tee -a /etc/pacman.conf
-sudo pacman -Syu kanata-gui-kde</code></pre>
-
-<h2 id="key">The signing key</h2>
-<p>Every package list is signed with <a href="key.asc">this key</a>, and so is each Fedora and Arch package. Its fingerprint:</p>
-<p><code>@FINGERPRINT@</code></p>
-
-<h2 id="remove">Removing the repository</h2>
-<p>The apps stay installed and stop getting updates.</p>
-<ul>
-<li>Fedora: delete <code>/etc/yum.repos.d/@REPO_NAME@.repo</code>.</li>
-<li>Debian and Ubuntu: delete <code>/etc/apt/sources.list.d/@REPO_NAME@.sources</code> and <code>/etc/apt/keyrings/@REPO_NAME@.asc</code>.</li>
-<li>Arch: delete the <code>[@REPO_NAME@]</code> section of <code>/etc/pacman.conf</code>.</li>
-</ul>
+<div class="foot">
+<section aria-labelledby="key"><h2 id="key">Signing key</h2>
+<p>Every package list is signed with <a href="key.asc">this key</a>. Its fingerprint:</p><p class="mono">$fingerprint</p></section>
+<section aria-labelledby="remove"><h2 id="remove">Remove the repository</h2>
+<p>Your apps stay installed and stop getting updates.</p>$remove</section>
+</div>
 </main>
+<script src="page.js"></script>
 </body>
 </html>
