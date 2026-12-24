@@ -122,8 +122,11 @@ done
 pretty=$(printf %s "$fpr" | sed 's/..../& /g; s/ $//')
 newest() { awk -v a="$1" '$1 == a { print substr($2, 2); exit }' "$work/releases"; }
 # why: the frontends differ between releases (Kanata GUI had no GNOME package at first), so the page lists the newest one's
-frontends() { find "$work/$1"/1-* -name '*_debian13_amd64.deb' -exec basename {} \; | sed -n 's/^\(.*-\(kde\|gnome\)\)_.*/<code>\1<\/code>/p' | sort | paste -sd ' '; }
-sed -e "s|@KANATA_PACKAGES@|$(frontends kanata-gui)|" -e "s|@USBGUARD_PACKAGES@|$(frontends usbguard-gui)|" -e "s|@BASE_URL@|$BASE_URL|g" -e "s|@REPO_NAME@|$REPO_NAME|g" -e "s|@FINGERPRINT@|$pretty|g" -e "s|@KEY_ID@|$fpr|g" \
+# and scripts/try.sh installs what packages.txt lists
+frontends() { find "$work/$1"/1-* -name '*_debian13_amd64.deb' -exec basename {} \; | sed -n 's/^\(.*-\(kde\|gnome\)\)_.*/\1/p' | sort; }
+for app in $APPS; do frontends "$app"; done > "$out/packages.txt"
+cells() { frontends "$1" | sed 's|.*|<code>&</code>|' | paste -sd ' '; }
+sed -e "s|@KANATA_PACKAGES@|$(cells kanata-gui)|" -e "s|@USBGUARD_PACKAGES@|$(cells usbguard-gui)|" -e "s|@BASE_URL@|$BASE_URL|g" -e "s|@REPO_NAME@|$REPO_NAME|g" -e "s|@FINGERPRINT@|$pretty|g" -e "s|@KEY_ID@|$fpr|g" \
   -e "s|@KANATA_VERSION@|$(newest kanata-gui)|g" -e "s|@USBGUARD_VERSION@|$(newest usbguard-gui)|g" site/index.html > "$out/index.html"
 printf '%s\n' "${SITE_ID:-local}" > "$out/site-id"
 # why: GitHub Pages limits a site to 1 GB

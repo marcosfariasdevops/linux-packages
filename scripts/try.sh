@@ -6,15 +6,18 @@
 # TRY_URL=<url> sh scripts/try.sh fedora|debian|ubuntu|arch
 set -eu
 . ./packages.conf
-packages="kanata-gui-kde usbguard-gui-kde usbguard-gui-gnome"
 shared="kanata-gui-common usbguard-gui-common usbguard-gui-helper"
 # why: USBGuard GUI has no aarch64 packages
-[ "$(uname -m)" = x86_64 ] || { packages=kanata-gui-kde shared=kanata-gui-common; }
+only=.
+[ "$(uname -m)" = x86_64 ] || { only=^kanata-gui; shared=kanata-gui-common; }
 get() { # <file on the site> <destination>
   # why: Debian's and Ubuntu's images have no curl, and apt brings a downloader of its own
   if command -v curl > /dev/null; then curl -fsSo "$2" "$TRY_URL/$1"; else /usr/lib/apt/apt-helper download-file "$TRY_URL/$1" "$2" > /dev/null; fi
   case $1 in *.repo | *.sources) grep -qF "$BASE_URL" "$2" && sed -i "s|$BASE_URL|$TRY_URL|g" "$2" ;; esac
 }
+get packages.txt /tmp/packages.txt
+packages=$(grep "$only" /tmp/packages.txt | tr '\n' ' ')
+[ -n "$packages" ] || { echo "the site lists no package" >&2; exit 1; }
 # why: package names, split on purpose, all through this script
 # shellcheck disable=SC2086
 case $1 in
