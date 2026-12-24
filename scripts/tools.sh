@@ -3,4 +3,4 @@
 set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends apt-utils createrepo-c dpkg-dev gnupg libarchive-tools makepkg minisign pacman-package-manager rpm zstd > /dev/null
+apt-get install -y -qq --no-install-recommends apt-utils createrepo-c dpkg-dev gnupg libarchive-tools makepkg minisign pacman-package-manager python3 rpm zstd > /dev/null

@@ -1,0 +1,86 @@
+/* The look of marcosfarias.dev; the design is the Penpot file "Linux packages" */
+@font-face { font-family: Bricolage; font-weight: 200 800; font-display: swap; src: url(fonts/bricolage-grotesque.woff2) format("woff2"); }
+@font-face { font-family: Rubik; font-weight: 300 900; font-display: swap; src: url(fonts/rubik.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-display: swap; src: url(fonts/jetbrains-mono.woff2) format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+  --bg: #fff; --text: #1c1a17; --muted: #5f5a52; --line: #1c1a1724; --line-strong: #1c1a1747; --on-text: #fff;
+  --code: #12161c; --code-text: #f2f4f7; --code-button: #2a313b;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #171512; --text: #f5f2eb; --muted: #bab4a8; --line: #f5f2eb29; --line-strong: #f5f2eb52; --on-text: #1c1a17; --code: #0e1116; }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 400 1.0625rem/1.65 Rubik, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+header, main { max-width: 80rem; margin: 0 auto; padding: 0 3rem; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+h1, h2, h3, .mark { font-family: Bricolage, system-ui, sans-serif; font-weight: 700; }
+
+header { min-height: 5.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+.mark { font-size: 1.3rem; letter-spacing: -.03em; text-decoration: none; }
+nav { display: flex; gap: 2rem; font-weight: 500; font-size: 1rem; }
+nav a { text-decoration: none; }
+nav a:hover, .mark:hover { text-decoration: underline; }
+
+h1 { font-size: clamp(3.25rem, 8vw, 5.5rem); line-height: 1; letter-spacing: -.035em; margin-top: clamp(1.75rem, 5vw, 3.5rem); }
+.lead { color: var(--muted); font-size: 1.25rem; line-height: 1.6; max-width: 40rem; margin-top: 1.25rem; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem 1.5rem; margin: 4.5rem 0 1.5rem; }
+h2 { font-size: 2.25rem; line-height: 1.1; letter-spacing: -.03em; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tabs button { min-height: 2.75rem; padding: 0 1.1rem; border: 1.5px solid var(--line-strong); border-radius: 99rem; background: none; color: inherit; font: 500 1rem/1.5 Rubik, system-ui, sans-serif; cursor: pointer; }
+.tabs button:hover { border-color: currentColor; }
+.tabs button[aria-selected=true] { background: var(--text); border-color: var(--text); color: var(--on-text); }
+
+.code { display: flex; align-items: flex-start; gap: 1.5rem; background: var(--code); color: var(--code-text); border-radius: 1rem; padding: 1.4rem 1.5rem; }
+pre { flex: 1; min-width: 0; overflow-x: auto; padding: .5rem 0; }
+code, .mono { font: 400 .8125rem/2.15 "JetBrains Mono", ui-monospace, monospace; font-variant-ligatures: none; }
+.copy { flex: none; min-height: 2.75rem; padding: 0 1.1rem; border: 0; border-radius: 99rem; background: var(--code-button); color: inherit; font: 500 .9375rem/1.5 Rubik, system-ui, sans-serif; cursor: pointer; }
+.copy:hover { background: #3a434f; }
+.note { color: var(--muted); font-size: 1rem; margin-top: 1rem; }
+.which { font-weight: 500; margin: 1rem 0 .5rem; }
+.js .which { display: none; }
+
+.tile { display: flex; gap: 3.5rem; background: var(--tile); color: var(--ink); border-radius: 1.625rem; padding: 2.5rem; }
+.tile + .tile { margin-top: 1rem; }
+.js .tile + .tile { margin-top: 0; }
+.about { flex: 0 0 23.75rem; min-width: 0; }
+.about img { display: block; margin-bottom: 1.5rem; }
+h3 { font-size: 2.5rem; line-height: 1.1; letter-spacing: -.03em; margin-bottom: .75rem; }
+.version { font-weight: 500; font-size: 1rem; margin-top: 1rem; }
+.do { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.question { font-weight: 500; margin-bottom: .75rem; }
+.tile .tabs { margin-bottom: 1.5rem; }
+.tile .tabs button { border-color: var(--ink); }
+.tile .tabs button[aria-selected=true] { background: var(--ink); color: var(--tile); }
+.more { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 1.25rem; font-weight: 500; font-size: 1rem; }
+.more a { text-decoration-thickness: 2px; text-underline-offset: .35em; }
+
+.foot { display: flex; gap: 4rem; border-top: 1px solid var(--line); margin-top: 4.5rem; padding: 2.5rem 0 4rem; color: var(--muted); font-size: 1rem; }
+.foot section { flex: 1; min-width: 0; }
+.foot h2 { color: var(--text); font-size: 1.375rem; margin-bottom: .5rem; }
+.mono { margin-top: .75rem; line-height: 1.85; overflow-wrap: anywhere; }
+
+@media (max-width: 60rem) {
+  .tile { flex-direction: column; gap: 1.75rem; }
+  .about { flex: none; }
+  .code code { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+@media (max-width: 40rem) {
+  body { font-size: 1rem; }
+  header, main { padding: 0 1.25rem; }
+  header { min-height: 4.25rem; }
+  nav { gap: 1.25rem; }
+  .lead { font-size: 1.0625rem; }
+  .head { flex-direction: column; align-items: flex-start; margin: 3rem 0 1rem; }
+  h2 { font-size: 1.875rem; }
+  .code { flex-direction: column; gap: .75rem; padding: 1rem; }
+  pre { width: 100%; }
+  .code code { font-size: .75rem; line-height: 1.85; }
+  .tile { padding: 1.5rem 1.25rem; }
+  h3 { font-size: 2rem; }
+  .foot { flex-direction: column; gap: 2rem; margin-top: 3rem; }
+}

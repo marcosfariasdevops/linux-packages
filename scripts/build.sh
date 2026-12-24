@@ -71,7 +71,7 @@ skip_if_unavailable=1
 REPO
 
 # --- apt: one suite per distro release, each with its own pool because the versions are the same in both
-apt_suite() { # <the distro in the file names> <codename> <distro's name>
+apt_suite() { # <the distro in the file names> <codename> <distro's name> <its .sources file>
   mkdir -p "$out/apt/pool/$2"
   cp "$work"/*/*/*_"$1"_*.deb "$out/apt/pool/$2/"
   for a in amd64 arm64; do
@@ -92,7 +92,7 @@ apt_suite() { # <the distro in the file names> <codename> <distro's name>
   mv "$GNUPGHOME/Release" "$out/apt/dists/$2/Release"
   sign --clearsign --output "$out/apt/dists/$2/InRelease" "$out/apt/dists/$2/Release"
   sign --armor --detach-sign --output "$out/apt/dists/$2/Release.gpg" "$out/apt/dists/$2/Release"
-  cat > "$out/$REPO_NAME-$2.sources" <<SOURCES
+  cat > "$out/$4.sources" <<SOURCES
 Types: deb
 URIs: $BASE_URL/apt
 Suites: $2
@@ -100,8 +100,8 @@ Components: main
 Signed-By: /etc/apt/keyrings/$REPO_NAME.asc
 SOURCES
 }
-apt_suite debian13 trixie "Debian 13"
-apt_suite ubuntu26.04 resolute "Ubuntu 26.04"
+apt_suite debian13 trixie "Debian 13" debian-13
+apt_suite ubuntu26.04 resolute "Ubuntu 26.04" ubuntu-26.04
 
 # --- pacman: every package signed beside its file, the newest release of each app in the database
 arch=$out/arch/x86_64
@@ -119,15 +119,8 @@ for n in db files; do
 done
 
 # --- the page, and the id the workflow compares to know whether anything changed
-pretty=$(printf %s "$fpr" | sed 's/..../& /g; s/ $//')
-newest() { awk -v a="$1" '$1 == a { print substr($2, 2); exit }' "$work/releases"; }
-# why: the frontends differ between releases (Kanata GUI had no GNOME package at first), so the page lists the newest one's
-# and scripts/try.sh installs what packages.txt lists
-frontends() { find "$work/$1"/1-* -name '*_debian13_amd64.deb' -exec basename {} \; | sed -n 's/^\(.*-\(kde\|gnome\)\)_.*/\1/p' | sort; }
-for app in $APPS; do frontends "$app"; done > "$out/packages.txt"
-cells() { frontends "$1" | sed 's|.*|<code>&</code>|' | paste -sd ' '; }
-sed -e "s|@KANATA_PACKAGES@|$(cells kanata-gui)|" -e "s|@USBGUARD_PACKAGES@|$(cells usbguard-gui)|" -e "s|@BASE_URL@|$BASE_URL|g" -e "s|@REPO_NAME@|$REPO_NAME|g" -e "s|@FINGERPRINT@|$pretty|g" -e "s|@KEY_ID@|$fpr|g" \
-  -e "s|@KANATA_VERSION@|$(newest kanata-gui)|g" -e "s|@USBGUARD_VERSION@|$(newest usbguard-gui)|g" site/index.html > "$out/index.html"
+cp -R site/fonts site/page.js site/style.css "$out/"
+APPS="$APPS" BASE_URL="$BASE_URL" REPO_NAME="$REPO_NAME" OWNER="$OWNER" KEY_ID="$fpr" python3 scripts/page.py "$work" "$out"
 printf '%s\n' "${SITE_ID:-local}" > "$out/site-id"
 # why: GitHub Pages limits a site to 1 GB
 size=$(du -sm "$out" | cut -f 1)
