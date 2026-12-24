@@ -1,0 +1,146 @@
+name: publish
+
+# Builds the package repository from the published releases of the apps and puts it on GitHub Pages. It looks every hour whether a
+# release was published, and does nothing when the site is already up to date. Nothing is published unless every distro installed
+# the apps from the very files that go online. A pull request does all of it with a throwaway key and publishes nothing.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+# why: two runs at once could put the older site over the newer one
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      id: ${{ steps.plan.outputs.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # why: the site carries the id of what it was built from: the releases and this repository's commit. Only the scheduled run
+      # compares it, so a run started by hand always builds
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          sh scripts/fetch.sh --list "$RUNNER_TEMP/plan"
+          cat "$RUNNER_TEMP/plan/releases"
+          id=$( (cat "$RUNNER_TEMP/plan/releases"; echo "$GITHUB_SHA") | sha256sum | cut -d ' ' -f 1)
+          . ./packages.conf
+          build=true
+          if [ "$EVENT" = schedule ] && [ "$(curl -fsS "$BASE_URL/site-id" || true)" = "$id" ]; then build=false; fi
+          printf 'build=%s\nid=%s\n' "$build" "$id" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    if: ${{ needs.plan.outputs.build == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/fetch.sh work
+      - name: scripts
+        run: shellcheck -x scripts/*.sh
+      # why: only main signs with the real key; on any other ref the key is made for the run and the deploy job does not run.
+      # Without the secret main fails here instead of publishing something unsigned
+      - name: build
+        env:
+          SIGNING_KEY: ${{ github.ref == 'refs/heads/main' && secrets.SIGNING_KEY || '' }}
+          TEST_KEY: ${{ github.ref != 'refs/heads/main' && '--test-key' || '' }}
+          SITE_ID: ${{ needs.plan.outputs.id }}
+        run: |
+          # shellcheck disable=SC2016
+          docker run --rm -e SIGNING_KEY -e TEST_KEY -e SITE_ID -v "$PWD:/src" -w /src \
+            ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd \
+            sh -euc 'sh scripts/tools.sh; sh scripts/verify.test.sh; sh scripts/build.sh $TEST_KEY work public'
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: public
+          retention-days: 7
+
+  # why: a bare container of each distro adds the repository as the page says and installs the apps, with the distro's own checks of
+  # the signatures. The images are not pinned: people install on today's distro, so that is what is tried
+  try:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { distro: fedora, image: 'registry.fedoraproject.org/fedora:45', runner: ubuntu-24.04 }
+          - { distro: debian, image: 'debian:13', runner: ubuntu-24.04 }
+          - { distro: ubuntu, image: 'ubuntu:26.04', runner: ubuntu-24.04 }
+          - { distro: arch, image: 'archlinux:latest', runner: ubuntu-24.04 }
+          - { distro: fedora, image: 'registry.fedoraproject.org/fedora:45', runner: ubuntu-24.04-arm }
+          - { distro: debian, image: 'debian:13', runner: ubuntu-24.04-arm }
+          - { distro: ubuntu, image: 'ubuntu:26.04', runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact
+      - name: try
+        env:
+          DISTRO: ${{ matrix.distro }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          tar -xf "$RUNNER_TEMP/artifact/artifact.tar" -C "$RUNNER_TEMP/site"
+          python3 -m http.server 8099 --bind 127.0.0.1 -d "$RUNNER_TEMP/site" > /dev/null 2>&1 &
+          docker run --rm --network host -e TRY_URL=http://127.0.0.1:8099 -v "$PWD:/src:ro" -w /src "$IMAGE" sh scripts/try.sh "$DISTRO"
+
+  deploy:
+    needs: try
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # why: GitHub turns a schedule off after 60 days without a commit, and this repository rarely gets one; updates would then stop
+  # with no error. Turning the workflow on again starts the 60 days over
+  keep-schedule:
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/publish.yml/enable"
