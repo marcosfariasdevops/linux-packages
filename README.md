@@ -8,7 +8,7 @@ It covers Fedora 45, Debian 13, Ubuntu 26.04 and Arch Linux. Report a problem wi
 
 ## How it works
 
-`.github/workflows/publish.yml` looks every hour whether an app has a new release. When one has, it:
+An app's release starts `.github/workflows/publish.yml` here as soon as it is out. Once a day the workflow also looks by itself whether it missed one. For a new release it:
 
 1. downloads the packages of the newest two releases of each app and checks them against the release's `SHA256SUMS`, and the sums against the app's minisign key when it is in `keys/` (`scripts/fetch.sh`, `scripts/verify.sh`);
 2. builds and signs the three repositories (`scripts/build.sh`) and writes the page (`scripts/page.py`);
@@ -19,7 +19,7 @@ The packages are the ones the apps' own release workflows built. Only the Fedora
 
 While an app has no stable release, people get its newest pre-release. From its first stable release on, they get stable releases only.
 
-To publish without waiting for the hour, run the workflow by hand (Actions, publish, Run workflow). The settings, such as the address and how many releases stay online, are in `packages.conf`.
+To publish by hand, use Actions, publish, Run workflow. The settings, such as the address and how many releases stay online, are in `packages.conf`.
 
 ## The signing key
 
@@ -30,6 +30,7 @@ The key lives in the `SIGNING_KEY` secret of this repository, and the owner keep
 1. Add its repository's name to `APPS` in `packages.conf`.
 2. Add `apps/<repository>.json` (its name, a sentence about it, its guide and the two colours of its tile) and its icon, `apps/<repository>.svg`.
 3. If its releases sign `SHA256SUMS` with minisign, add the public key as `keys/<repository>.pub`.
+4. To have its releases here at once and not within a day, let its release workflow start `publish.yml` as Kanata GUI's does (`scripts/release/package-repo.sh` and the `package-repo` job of `release.yml`). It needs the secret `LINUX_PACKAGES_TOKEN` in the app's repository: a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for `linux-packages` alone with Actions: Read and write. The token expires: the app's release then shows a warning, and the daily look still brings the release.
 
 Its releases need `SHA256SUMS` and the packages, named as Kanata GUI's are (`_debian13_amd64.deb`, `.fc45.x86_64.rpm` and so on). An app with an interface per desktop has a package for each, `<repository>-kde` and `<repository>-gnome`, and the page lets people choose. An app with one interface has the package `<repository>`.
 

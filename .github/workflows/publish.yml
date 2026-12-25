@@ -1,14 +1,18 @@
 name: publish
 
-# Builds the package repository from the published releases of the apps and puts it on GitHub Pages. It looks every hour whether a
-# release was published, and does nothing when the site is already up to date. Nothing is published unless every distro installed
-# the apps from the very files that go online. A pull request does all of it with a throwaway key and publishes nothing.
+# Builds the package repository from the published releases of the apps and puts it on GitHub Pages. An app's release starts it, as
+# soon as it is out; once a day it also looks whether a release was missed, and does nothing when the site is already up to date.
+# Nothing is published unless every distro installed the apps from the very files that go online. A pull request does all of it with a
+# throwaway key and publishes nothing.
 on:
+  # why: the apps start this with a token that expires (LINUX_PACKAGES_TOKEN); without the daily look a release would then stay out
+  # of the repository with nobody noticing
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 9 * * *'
   push:
     branches: [main]
   pull_request:
+  # an app's release (its scripts/release/package-repo.sh), or by hand
   workflow_dispatch:
 
 permissions: {}
